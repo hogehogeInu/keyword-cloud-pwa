@@ -22,12 +22,11 @@ export async function fetchSource(source, trigger) {
   try {
     let res;
     try {
-      // ブラウザからは User-Agent などを変えられない。Accept だけ付ける（単純リクエストのまま＝プリフライトなし）
       res = await fetch(source.url, { signal: AbortSignal.timeout(opts.timeoutMs ?? 20000), cache: 'no-store' });
     } catch (e) {
       if (e.name === 'TimeoutError') throw new Error(`タイムアウト (${opts.timeoutMs ?? 20000}ms)`);
       throw new Error(navigator.onLine
-        ? 'ブラウザからの取得が拒否されました（このサイトはCORS未対応の可能性）'
+        ? 'ブラウザからの取得が拒否されました'
         : 'オフラインです');
     }
     run.httpStatus = res.status;
@@ -54,7 +53,6 @@ export async function fetchSource(source, trigger) {
   return { ...run, sourceName: source.name };
 }
 
-/** アプリを開いている間だけ動くタイマー。閉じている間の分は、次に開いたときに取りに行く */
 export class Scheduler {
   constructor(onRun) {
     this.onRun = onRun;
@@ -72,7 +70,6 @@ export class Scheduler {
 
   stop() { this.running = false; clearInterval(this.timer); this.timer = null; }
 
-  /** 最後の取得から interval_min 以上たった取得元だけ取りに行く */
   async tick(trigger) {
     if (document.visibilityState === 'hidden') return;
     const now = Date.now();

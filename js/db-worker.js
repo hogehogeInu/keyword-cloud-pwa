@@ -46,7 +46,7 @@ const handlers = {
     return bytes;
   },
   import: async ({ bytes }) => {
-    if (!pool) throw new Error('この端末では永続保存（OPFS）が使えないため、取り込みできません');
+    if (!pool) throw new Error('storage unavailable');
     db.close();
     await pool.importDb(FILE, bytes);
     await open();

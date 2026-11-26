@@ -31,7 +31,7 @@ function filters() {
 
 function rangeLabel() {
   const f = filters();
-  return f.date ? `${f.date}（日本時間）に新しく取得した記事` : { '24h': '直近24時間', '7d': '直近7日', '30d': '直近30日', all: '全期間' }[f.period];
+  return f.date ? `${f.date}に新しく取得した記事` : { '24h': '直近24時間', '7d': '直近7日', '30d': '直近30日', all: '全期間' }[f.period];
 }
 
 // ---------------- ワードクラウド ----------------
@@ -296,7 +296,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
       ? `この端末に保存しています（SQLite ${info.version}、OPFS）。`
       : `この端末では永続保存が使えないため、閉じるとデータが消えます（${info.storageError ?? ''}）。`;
     if (info.storage !== 'opfs') {
-      banner('このブラウザでは端末への保存ができません。別のタブで開いていないか確認してください。iPhone は Safari 16.4 以降が必要です。');
+      banner('このブラウザでは端末への保存ができません。別のタブで開いていないか確認してください。');
     }
     navigator.storage?.persist?.().catch(() => {});
     const dict = await store.getSetting('userdict', '');

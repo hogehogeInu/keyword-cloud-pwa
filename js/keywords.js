@@ -101,9 +101,6 @@ export function extractKeywords(text, { exclude = [], minLen = 2 } = {}) {
   }
 
   // 分かち書きの結果を連結して複合語に戻す
-  //   カタカナ同士は常に連結         : ラン+サム+ウェア → ランサムウェア、フリー+レン → フリーレン
-  //   漢字同士は 1 文字の接辞だけ連結 : 脆弱+性 → 脆弱性、呪術+廻+戦 → 呪術廻戦（脆弱性+情報 は別語のまま）
-  //   漢字とカタカナはまたがない     : ランサムウェア / 被害
   let buf = '', bufType = null, bufEnd = -1;
   const flush = () => { if (buf) add(buf); buf = ''; bufType = null; bufEnd = -1; };
 
