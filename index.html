@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Keyword Cloud</title>
+  <meta name="description" content="RSS と API からキーワードを集めてワードクラウドにする、端末内で完結するアプリ">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Keyword Cloud</h1>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="表示する範囲">
+        <select id="period" aria-label="期間">
+          <option value="24h" selected>直近24時間</option>
+          <option value="7d">直近7日</option>
+          <option value="30d">直近30日</option>
+          <option value="all">全期間</option>
+          <option value="date">日付を指定</option>
+        </select>
+        <span id="dateNav" hidden>
+          <button id="prevDay" class="ghost small" aria-label="前日">◀</button>
+          <input type="date" id="date" aria-label="日付（日本時間）">
+          <button id="nextDay" class="ghost small" aria-label="翌日">▶</button>
+        </span>
+      </div>
+      <button id="timerBtn" class="ghost">タイマー: -</button>
+      <button id="fetchAll" class="primary">すべて今すぐ取得</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <main>
+    <section class="card wide">
+      <div class="card-head">
+        <h2>ワードクラウド <span id="rangeLabel" class="muted"></span></h2>
+        <div class="controls">
+          <label>種別
+            <select id="kind"><option value="">すべて</option><option value="api">API</option><option value="rss">RSS</option></select>
+          </label>
+          <label>ホスト <select id="host"><option value="">すべて</option></select></label>
+          <label>語数 <select id="limit"><option>50</option><option selected>120</option><option>200</option></select></label>
+          <label>最低記事数 <select id="minDocs"><option selected>1</option><option>2</option><option>3</option></select></label>
+        </div>
+      </div>
+      <div class="cloud-wrap">
+        <canvas id="cloud"></canvas>
+        <p id="cloudEmpty" class="empty" hidden>この範囲のキーワードはまだありません。「すべて今すぐ取得」を押してください。</p>
+      </div>
+      <p class="muted">文字の大きさ = その語を含む記事の数。語をタップすると記事を表示します。</p>
+      <div id="wordDetail" class="word-detail" hidden>
+        <div class="card-head"><h3 id="wordTitle"></h3><button id="wordClose" class="ghost small">閉じる</button></div>
+        <ul id="wordItems"></ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>API ホスト別統計</h2>
+      <div class="table-wrap"><table id="apiStats"></table></div>
+    </section>
+    <section class="card">
+      <h2>RSS ホスト別統計</h2>
+      <div class="table-wrap"><table id="rssStats"></table></div>
+    </section>
+
+    <section class="card wide">
+      <div class="card-head">
+        <h2>取得元</h2>
+        <button id="addToggle" class="ghost">＋ 追加</button>
+      </div>
+      <form id="addForm" class="add-form" hidden>
+        <label>種類
+          <select name="format">
+            <option value="rss">RSS / Atom / RDF</option>
+            <option value="qiita">Qiita API v2</option>
+            <option value="json">汎用 JSON API</option>
+          </select>
+        </label>
+        <label class="grow">URL <input name="url" required placeholder="https://…" inputmode="url"></label>
+        <label>名前 <input name="name" placeholder="省略可"></label>
+        <label data-for="qiita">検索条件 <input name="query" placeholder="tag:TypeScript"></label>
+        <label data-for="json">配列のパス <input name="itemsPath" placeholder="data.items"></label>
+        <label data-for="json" class="grow">フィールド対応 <input name="fields" placeholder='{"title":"title","body":"text","link":"url"}'></label>
+        <label>間隔(分) <input name="intervalMin" type="number" min="0" value="30" style="width:5em"></label>
+        <label class="grow">除外語 <input name="excludeWords" placeholder="空白区切り"></label>
+        <button class="primary">追加</button>
+        <p class="muted full">ブラウザから直接取得できるのは、取得を許可している（CORS対応の）サイトだけです。追加すると一度取得して確認します。</p>
+      </form>
+      <div class="table-wrap"><table id="sources"></table></div>
+    </section>
+
+    <section class="card wide">
+      <h2>取得の記録 <span id="runsLabel" class="muted"></span></h2>
+      <div class="table-wrap"><table id="runs"></table></div>
+    </section>
+
+    <section class="card wide">
+      <h2>設定とデータ</h2>
+      <div class="settings">
+        <div>
+          <h3>ユーザー辞書</h3>
+          <p class="muted">分割せずに 1 語として数えたい語を 1 行 1 語で。次の取得から反映されます。</p>
+          <textarea id="userdict" rows="7" spellcheck="false"></textarea>
+          <button id="saveDict" class="ghost">辞書を保存</button>
+        </div>
+        <div>
+          <h3>データ</h3>
+          <p id="storageInfo" class="muted"></p>
+          <p class="actions">
+            <button id="exportDb" class="ghost">SQLite ファイルを書き出す</button>
+            <label class="ghost button">SQLite ファイルを読み込む<input id="importDb" type="file" accept=".sqlite3,.sqlite,.db" hidden></label>
+          </p>
+          <p class="actions">
+            <label>古いデータを削除 <select id="pruneDays"><option value="30">30日より前</option><option value="90" selected>90日より前</option><option value="365">1年より前</option></select></label>
+            <button id="prune" class="ghost">削除</button>
+          </p>
+          <p class="actions"><button id="wipe" class="ghost danger">すべてのデータを消去</button></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="muted">データはこの端末の中だけに保存され、どこにも送信されません。</footer>
+
+  <script src="./vendor/wordcloud2.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
